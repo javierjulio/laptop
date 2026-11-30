@@ -3,17 +3,21 @@
 set -e
 set -o pipefail
 
-# find all executables recursively and run `shellcheck`
-
-(
-  status=0
-  for f in $(find . -type f ! -path '.*/node_modules/*' ! -path './tmp/*' ! -path './.git/*' ! -path './vendor/*' ! -path './log/*' -perm +111 -print | sort -u); do
-    if file "$f" | grep --quiet zsh; then
+# Scan executable scripts under the current directory.
+lint_scripts() {
+  local file_path file_type status=0
+  while IFS= read -r -d '' file_path; do
+    file_type=$(file -b "$file_path")
+    if [[ "$file_type" == *zsh* ]]; then
       # ShellCheck doesn't support zsh, so only check syntax.
-      zsh -n "$f" && echo "[OK]: successfully syntax checked $f" || status=1
-    elif file "$f" | grep --quiet shell; then
-      shellcheck -x "$f" && echo "[OK]: successfully linted $f" || status=1
+      zsh -n "$file_path" && echo "[OK]: successfully syntax checked $file_path" || status=1
+    elif [[ "$file_type" == *shell* ]]; then
+      shellcheck -x "$file_path" && echo "[OK]: successfully linted $file_path" || status=1
     fi
   done
-  exit "$status"
-)
+  return "$status"
+}
+
+find . \( -name node_modules -o -path './tmp' -o -path './.git' -o -path './vendor' -o -path './log' \) -type d -prune -o \
+  -type f \( -perm -100 -o -perm -010 -o -perm -001 \) -print0 |
+  lint_scripts
