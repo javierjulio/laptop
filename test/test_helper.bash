@@ -1,9 +1,10 @@
-SCRIPT_ROOT="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && dirname $PWD )" # http://stackoverflow.com/a/246128
+SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FIXTURES_ROOT="${BATS_TEST_DIRNAME}/fixtures"
 
 export PATH="${SCRIPT_ROOT}:${FIXTURES_ROOT}:$PATH"
 
-TMP_DIR="${BATS_TEST_DIRNAME}/tmp"
+# https://bats-core.readthedocs.io/en/stable/writing-tests.html#special-variables
+TMP_DIR="$BATS_TEST_TMPDIR"
 
 create_tmp_file() {
   (
@@ -13,7 +14,6 @@ create_tmp_file() {
 }
 
 common_setup() {
-  mkdir -p "$TMP_DIR"
   export HOME="${TMP_DIR}"
   (
     cd dotfiles || exit
@@ -24,10 +24,6 @@ common_setup() {
   )
   source "${TMP_DIR}/.profile.d/paths.sh"
   export PATH="${TMP_DIR}/.bin:$PATH"
-}
-
-teardown() {
-  rm -rf "$TMP_DIR"
 }
 
 print_lines() {
