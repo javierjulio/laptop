@@ -175,8 +175,8 @@ clone_project "activeadmin/inherited_resources"
 
 reload_profile
 
-setup-ruby 4.0.9
-rbenv global 4.0.9
+setup-ruby 4.0.10
+rbenv global 4.0.10
 
 reload_profile
 
