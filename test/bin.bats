@@ -26,6 +26,77 @@ setup() {
   assert_line "/usr/bin"
 }
 
+@test "shift-commit-dates keeps the feature branch on its base and preserves the gaps between author dates" {
+  export GIT_CONFIG_GLOBAL="$BATS_TEST_TMPDIR/gitconfig" GIT_CONFIG_NOSYSTEM=1
+  git config --global user.name Test
+  git config --global user.email test@example.com
+  cd "$BATS_TEST_TMPDIR"
+  git init --initial-branch=main upstream
+  cd upstream
+  echo base > shared.txt
+  git add shared.txt
+  git commit -m base
+  base=$(git rev-parse HEAD)
+  git clone . ../checkout
+  echo upstream > shared.txt
+  git commit -am upstream
+
+  cd ../checkout
+  git fetch origin
+  git switch -c feature
+  echo feature > shared.txt
+  git commit -am first --date='@1000000000 -0500'
+  git commit --allow-empty --date='@1000003600 +0900' -m second
+  git commit --allow-empty --date='@1000090000 -0500' -m third
+
+  original_tip=$(git show -s --format=%at HEAD)
+  original_tree=$(git rev-parse 'HEAD^{tree}')
+  run shift-commit-dates
+  assert_success
+
+  tip=$(git show -s --format=%at HEAD)
+  assert [ "$tip" -gt "$original_tip" ]
+  assert_equal "$base" "$(git rev-parse HEAD~3)"
+  assert_equal "$original_tree" "$(git rev-parse 'HEAD^{tree}')"
+
+  run git log --reverse --format='%s %at %ct %ad %cd' --date=format:%z "$base..HEAD"
+  assert_success
+  assert_equal 3 "${#lines[@]}"
+  assert_line 0 "first $((tip - 90000)) $((tip - 90000)) -0500 -0500"
+  assert_line 1 "second $((tip - 86400)) $((tip - 86400)) +0900 +0900"
+  assert_line 2 "third $tip $tip -0500 -0500"
+}
+
+@test "shift-commit-dates handles signature output and an empty commit message" {
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+  cd "$BATS_TEST_TMPDIR"
+  git init --initial-branch=main checkout
+  cd checkout
+  git config user.name Test
+  git config user.email test@example.com
+  git commit --allow-empty -m base
+  git update-ref refs/remotes/origin/main HEAD
+  git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+  git switch -c feature
+
+  ssh-keygen -q -t ed25519 -N '' -f .git/test-key
+  printf 'test@example.com %s\n' "$(cat .git/test-key.pub)" > .git/allowed-signers
+  git config gpg.format ssh
+  git config user.signingKey "$PWD/.git/test-key"
+  git config gpg.ssh.allowedSignersFile "$PWD/.git/allowed-signers"
+  git config commit.gpgSign true
+  git config log.showSignature true
+  git commit --allow-empty --allow-empty-message --date='@1000000000 +0900' -m ''
+
+  run shift-commit-dates
+  assert_success
+  run git show -s --no-show-signature --format='%B' HEAD
+  assert_success
+  assert_output ''
+  assert [ "$(git show -s --no-show-signature --format=%at HEAD)" -gt 1000000000 ]
+  assert_equal '+0900' "$(git show -s --no-show-signature --format=%ad --date=format:%z HEAD)"
+}
+
 @test "setup-node reports usage when no version is provided" {
   run setup-node
 

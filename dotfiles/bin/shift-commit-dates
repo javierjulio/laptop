@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+#
+# Summary: Shift the feature branch's commit dates so its tip is dated now.
+#
+# Usage: shift-commit-dates
+
+set -euo pipefail
+
+fail() {
+  printf 'shift-commit-dates: %s\n' "$*" >&2
+  exit 1
+}
+
+git rev-parse --show-toplevel >/dev/null 2>&1 ||
+  fail 'Run this inside a Git checkout.'
+
+branch=$(git symbolic-ref --quiet HEAD) ||
+  fail 'Detached HEAD. Check out a feature branch first.'
+
+default_ref=$(git symbolic-ref --quiet refs/remotes/origin/HEAD) ||
+  fail 'origin/HEAD is unset. Run git remote set-head origin --auto first.'
+
+[[ $default_ref == refs/remotes/origin/* ]] ||
+  fail 'origin/HEAD must point to an origin remote-tracking branch.'
+
+[[ $branch != "refs/heads/${default_ref#refs/remotes/origin/}" ]] ||
+  fail 'Refusing to rewrite the default branch.'
+
+checkout_status=$(git status --porcelain --untracked-files=normal) ||
+  fail 'Could not check the working tree.'
+
+[[ -z $checkout_status ]] || fail 'Working tree must be clean.'
+
+base=$(git merge-base --all "$default_ref" HEAD) ||
+  fail 'Could not find a common base with origin/HEAD.'
+[[ $base != *$'\n'* ]] || fail 'Multiple merge bases with origin/HEAD.'
+[[ $base != "$(git rev-parse HEAD)" ]] || fail 'No commits to rewrite relative to origin/HEAD.'
+
+tip_date=$(git show -s --no-show-signature --format=%at HEAD)
+now=$(date +%s)
+offset=$((now - tip_date))
+
+# Git preserves the author date when it replays a commit. Store the offset in
+# the rebase command so it also applies after git rebase --continue. The shifted
+# date keeps the author's time zone.
+# shellcheck disable=SC2016 # Git's shell expands these variables during the rebase.
+printf -v amend '%s' \
+  'author_date=$(git show -s --no-show-signature --format=%at HEAD) && ' \
+  'author_zone=$(git show -s --no-show-signature --format=%ad --date=format:%z HEAD) && ' \
+  "shifted=\"@\$((author_date + $offset)) \$author_zone\" && " \
+  'GIT_COMMITTER_DATE="$shifted" git commit --amend --no-edit --no-verify --allow-empty --allow-empty-message --date="$shifted"'
+
+exec git rebase --rebase-merges --force-rebase --no-update-refs \
+  --empty=keep --reschedule-failed-exec --exec "$amend" \
+  "$base"
