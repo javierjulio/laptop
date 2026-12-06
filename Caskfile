@@ -4,6 +4,7 @@ cask_args appdir: '/Applications'
 cask '1password'
 cask '1password-cli'
 cask 'appcleaner'
+cask 'codexbar' # AI usage limits in macOS menu bar
 cask 'epic-games'
 cask 'gb-studio'
 cask 'gdevelop'
