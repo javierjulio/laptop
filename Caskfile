@@ -1,5 +1,3 @@
-tap 'microsoft/git'
-
 cask '1password'
 cask '1password-cli'
 cask 'appcleaner'
