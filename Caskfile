@@ -1,5 +1,4 @@
 tap 'microsoft/git'
-cask_args appdir: '/Applications'
 
 cask '1password'
 cask '1password-cli'
