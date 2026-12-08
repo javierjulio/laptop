@@ -101,9 +101,9 @@ reload_profile
 
 log_info "Setting macOS defaults."
 
-# Close any open System Preferences panes, to prevent them from
-# overriding settings we're about to change.
-osascript -e 'tell application "System Preferences" to quit'
+# Close System Settings, to prevent it from overriding settings we're
+# about to change.
+osascript -e 'tell application "System Settings" to quit'
 
 # Finder: Show the ~/Library folder.
 chflags nohidden ~/Library
