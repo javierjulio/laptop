@@ -15,10 +15,12 @@ search() {
   find . -type f -print0 | xargs -0 grep -l "$1"
 }
 
-# Empty the Trash on all mounted volumes and the main HDD
-# Also, clear Apple’s System Logs to improve shell startup speed
+# Empty the Trash on all mounted volumes and the main disk, and delete
+# Apple System Log (.asl) files to free space.
+# Uses find instead of globs so zsh doesn't fail on "no matches found",
+# and keeps ~/.Trash itself, deleting only what's inside it.
 emptytrash() {
-  sudo rm -rfv /Volumes/*/.Trashes
-  sudo rm -rfv ~/.Trash
-  sudo rm -rfv /private/var/log/asl/*.asl
+  sudo find /Volumes -mindepth 2 -maxdepth 2 -name .Trashes -exec rm -rfv {} +
+  sudo find "$HOME/.Trash" -mindepth 1 -maxdepth 1 -exec rm -rfv {} +
+  sudo find /private/var/log/asl -maxdepth 1 -name '*.asl' -exec rm -fv {} +
 }
