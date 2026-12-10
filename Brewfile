@@ -9,7 +9,9 @@ brew 'bats-core'
 brew 'p7zip' # high compression file archiver (creates .7z files)
 # brew 'mise' # https://mise.jdx.dev
 brew 'rbenv'
+brew 'ruby-build'
 brew 'nodenv'
+brew 'node-build'
 brew 'uv' # Python package/project management (all in one tool)
 brew 'mas' # Mac App Store command line interface
 brew 'shellcheck'

@@ -94,7 +94,7 @@ setup_homebrew
 reload_profile
 
 log_info "Running Brew bundler..."
-brew bundle --no-upgrade
+brew bundle --no-upgrade --upgrade-formulae=ruby-build,node-build
 brew bundle --file=Caskfile
 
 reload_profile
