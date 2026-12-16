@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# Summary: Shift the feature branch's commit dates so its tip is dated now.
+# Summary: Shift the dates of the commits not yet on origin/HEAD so the
+# newest is dated now. Works on a feature branch or the default branch.
 #
 # Usage: shift-commit-dates
 
@@ -14,17 +15,14 @@ fail() {
 git rev-parse --show-toplevel >/dev/null 2>&1 ||
   fail 'Run this inside a Git checkout.'
 
-branch=$(git symbolic-ref --quiet HEAD) ||
-  fail 'Detached HEAD. Check out a feature branch first.'
+git symbolic-ref --quiet HEAD >/dev/null ||
+  fail 'Detached HEAD. Check out a branch first.'
 
 default_ref=$(git symbolic-ref --quiet refs/remotes/origin/HEAD) ||
   fail 'origin/HEAD is unset. Run git remote set-head origin --auto first.'
 
 [[ $default_ref == refs/remotes/origin/* ]] ||
   fail 'origin/HEAD must point to an origin remote-tracking branch.'
-
-[[ $branch != "refs/heads/${default_ref#refs/remotes/origin/}" ]] ||
-  fail 'Refusing to rewrite the default branch.'
 
 checkout_status=$(git status --porcelain --untracked-files=normal) ||
   fail 'Could not check the working tree.'

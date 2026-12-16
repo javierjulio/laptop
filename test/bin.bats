@@ -97,6 +97,30 @@ setup() {
   assert_equal '+0900' "$(git show -s --no-show-signature --format=%ad --date=format:%z HEAD)"
 }
 
+@test "shift-commit-dates rewrites unpushed commits on the default branch" {
+  export GIT_CONFIG_GLOBAL="$BATS_TEST_TMPDIR/gitconfig" GIT_CONFIG_NOSYSTEM=1
+  git config --global user.name Test
+  git config --global user.email test@example.com
+  cd "$BATS_TEST_TMPDIR"
+  git init --initial-branch=main checkout
+  cd checkout
+  git commit --allow-empty -m pushed --date='@1000000000 -0500'
+  pushed=$(git rev-parse HEAD)
+  git update-ref refs/remotes/origin/main HEAD
+  git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+  git commit --allow-empty -m first --date='@1000000000 -0500'
+  git commit --allow-empty -m second --date='@1000003600 -0500'
+
+  run shift-commit-dates
+  assert_success
+
+  assert_equal main "$(git symbolic-ref --short HEAD)"
+  assert_equal "$pushed" "$(git rev-parse HEAD~2)"
+  tip=$(git show -s --format=%at HEAD)
+  assert [ "$tip" -gt 1000003600 ]
+  assert_equal "$((tip - 3600))" "$(git show -s --format=%at HEAD~1)"
+}
+
 @test "setup-node reports usage when no version is provided" {
   run setup-node
 
