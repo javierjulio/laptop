@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+#
+# Summary: Run RSpec on the spec files changed on this branch.
+#
+# Usage: rspec-changed [rspec options]
+#
+# Runs the *_spec.rb files changed since this branch left the default branch
+# (taken from origin/HEAD): committed, staged, unstaged and untracked. Without
+# origin/HEAD, only the uncommitted ones run.
+#
+# Deleted specs are skipped. The files are listed on stderr before RSpec runs.
+# Uses `bin/rspec` if the project has one, otherwise `bundle exec rspec`. Any
+# arguments are passed through to RSpec.
+
+set -euo pipefail
+
+fail() {
+  printf 'rspec-changed: %s\n' "$*" >&2
+  exit 1
+}
+
+if ! git rev-parse --verify --quiet HEAD >/dev/null; then
+  base= # No commits yet, so only untracked files can have changed.
+elif default_ref=$(git symbolic-ref --quiet refs/remotes/origin/HEAD); then
+  base=$(git merge-base "$default_ref" HEAD) ||
+    fail "Could not find a common base with ${default_ref#refs/remotes/}."
+else
+  echo 'rspec-changed: origin/HEAD is unset, so running uncommitted specs only' >&2
+  base=HEAD
+fi
+
+mapfile -t specs < <(
+  {
+    # Diffing against a commit, not a range, includes uncommitted changes.
+    if [[ -n $base ]]; then
+      git diff --name-only --diff-filter=d "$base" -- '*_spec.rb'
+    fi
+    git ls-files --others --exclude-standard -- '*_spec.rb'
+  } | sort -u
+)
+
+if ((${#specs[@]} == 0)); then
+  echo 'rspec-changed: no changed spec files'
+  exit 0
+fi
+
+printf '%s\n' "${specs[@]}" >&2
+
+if [[ -x bin/rspec ]]; then
+  exec bin/rspec "$@" "${specs[@]}"
+else
+  exec bundle exec rspec "$@" "${specs[@]}"
+fi
