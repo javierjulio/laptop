@@ -2,17 +2,23 @@
 
 set -e
 
-if [ -f ./bin/rails ]; then
-  ( set -x; ./bin/rails log:clear db:migrate )
+# Install foreman if not already available
+if gem list --no-installed --exact --silent foreman; then
+  (set -x; gem install foreman)
 fi
 
-if [ -f ./Procfile.dev ]; then
+if [ -f ./bin/dev-docker ]; then
+  ( set -x; ./bin/dev-docker )
+elif [ -f ./Procfile.dev ]; then
+  if [ -f ./bin/rails ]; then
+    ( set -x; ./bin/rails log:clear db:migrate )
+  fi
   ( set -x; foreman start -f Procfile.dev )
 elif [ -f ./Procfile ]; then
   ( set -x; foreman start )
 elif [ -f ./package.json ]; then
   ( set -x; npm run start )
 else
-  echo "Error: No dev server found. Looking for a Procfile.dev, Procfile or package.json file."
+  echo "Error: No dev server found. Looking for: bin/dev-docker, Procfile.dev, Procfile or package.json."
   exit 1
 fi

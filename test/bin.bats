@@ -212,9 +212,16 @@ setup() {
 }
 
 @test "start-development displays an error if no server related file found" {
+  # Pretend foreman is installed so the test never runs gem install.
+  mkdir -p "${TMP_DIR}/stubs" "${TMP_DIR}/project"
+  printf '#!/bin/sh\nexit 1\n' > "${TMP_DIR}/stubs/gem"
+  chmod +x "${TMP_DIR}/stubs/gem"
+  export PATH="${TMP_DIR}/stubs:$PATH"
+  cd "${TMP_DIR}/project"
+
   run start-development
   assert_failure
-  assert_output "Error: No dev server found. Looking for a Procfile.dev, Procfile or package.json file."
+  assert_output "Error: No dev server found. Looking for: bin/dev-docker, Procfile.dev, Procfile or package.json."
 }
 
 @test "repeat-until-exit repeats successful commands and stops on failure" {
