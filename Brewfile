@@ -5,7 +5,6 @@ brew 'gawk'
 brew 'bash' # Bash v5
 brew 'bash-completion@2' # for Bash 4+
 brew 'coreutils' # GNU core utilities e.g. `shuf`
-brew 'libyaml' # recommended by ruby-build and rbenv
 brew 'bats-core'
 brew 'p7zip' # high compression file archiver (creates .7z files)
 # brew 'mise' # https://mise.jdx.dev
