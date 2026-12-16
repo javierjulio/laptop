@@ -156,6 +156,7 @@ setup() {
 
 @test "local-ip displays your local IP addresses" {
   run local-ip
+  assert_success
   assert [ "${#lines[@]}" -gt 0 ]
   for index in "${!lines[@]}"; do
     assert_line_match "$index" '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'
